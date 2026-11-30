@@ -53,7 +53,7 @@ for (i = 0; i < files.length; i++) {
         escapedDir = replace(escapedDir, " ", "%20");
 
         run("Legacy: Sholl Analysis (From Image)...",
-            "starting=10 ending=517.97 radius_step=10 #_samples=1 integration=Mean enclosing=1 " +
+            "starting=10 ending=550 radius_step=10 #_samples=1 integration=Mean enclosing=1 " +
             "#_primary=10 infer fit linear polynomial=[Best fitting degree] most normalizer=Area " +
             "save directory='" + escapedDir + "' do");
 

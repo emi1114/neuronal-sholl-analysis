@@ -80,7 +80,7 @@ The macro invokes **Legacy: Sholl Analysis (From Image)...** with the following 
 | Parameter | Value |
 |---|---:|
 | Starting radius | 10 |
-| Ending radius | 517.97 |
+| Ending radius | 550 |
 | Radius step | 10 |
 | Number of samples | 1 |
 | Integration | Mean |

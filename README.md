@@ -6,7 +6,7 @@ Fiji/ImageJ macros for preparing neuronal binary masks and performing batch Shol
 
 This repository contains two independent macros that can be used sequentially as a two-stage workflow:
 
-1. **Mask generation:** preprocess maximum-projection images and create manually curated binary neuronal masks.
+1. **Mask generation:** preprocess maximum-projection TIFF images and create manually curated binary neuronal masks.
 2. **Sholl analysis:** batch-process the masks with the Legacy Sholl Analysis plugin and export individual profiles plus an accumulated results table.
 
 The workflow was developed for neuronal morphology analysis in fluorescence microscopy images. Mask preparation includes manual user interaction; Sholl analysis is automated across the selected input folder.
@@ -18,12 +18,45 @@ The workflow was developed for neuronal morphology analysis in fluorescence micr
 | `01_generate_neuronal_masks.ijm` | Image preprocessing and manual mask generation |
 | `02_batch_sholl_analysis.ijm` | Batch Sholl analysis and CSV export |
 | `README.md` | Project documentation |
+| `examples/` | Example microscopy images, masks, and Sholl outputs from three experimental conditions |
+
+## Example dataset organization
+
+The example data are organized by experimental condition. Each condition contains the original microscopy acquisitions (where provided), maximum-projection TIFF images, binary masks, and Sholl analysis outputs.
+
+```text
+examples/
+├── CTRL/
+│   ├── original_images/
+│   ├── max_projection/
+│   ├── mask/
+│   └── results/
+├── GBH_0.1/
+│   ├── original_images/
+│   ├── max_projection/
+│   ├── mask/
+│   └── results/
+└── GLY_0.1/
+    ├── original_images/
+    ├── max_projection/
+    ├── mask/
+    └── results/
+```
+
+Folder descriptions:
+
+- **original_images/**: original microscopy acquisitions (`.czi`), included as supplementary source examples where available. These files are not read directly by the mask-generation macro.
+- **max_projection/**: maximum-projection TIFF images used as input for the mask-generation macro.
+- **mask/**: binary neuronal masks generated during the first stage.
+- **results/**: individual Sholl profile CSV files and the accumulated Sholl Results CSV for that condition.
+
+The example folders contain representative data for CTRL, GBH 0.1, and GLY 0.1 conditions. The macros themselves are independent of these folder names; the user selects the input and output folders when running them.
 
 ## Requirements
 
 - [Fiji](https://fiji.sc/) (ImageJ distribution).
 - **Legacy Sholl Analysis** plugin, available in Fiji.
-- TIFF images for the mask-generation macro.
+- Maximum-projection TIFF images for the mask-generation macro.
 - Binary TIFF masks for the Sholl-analysis macro.
 
 ## 1. Neuronal mask generation

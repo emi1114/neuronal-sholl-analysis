@@ -1,0 +1,4 @@
+# Python-generated outputs and cache files
+analysis_output/
+__pycache__/
+*.py[cod]

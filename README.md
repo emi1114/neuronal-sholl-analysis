@@ -170,7 +170,7 @@ In the first setup cell, edit only `PROJECT_DIR` if the repository is stored in 
 For example:
 
 ```python
-PROJECT_DIR = Path(r"D:\\path\\to\\neuronal-sholl-analysis")
+PROJECT_DIR = Path(r"D:\path\to\neuronal-sholl-analysis")
 ```
 
 The notebook creates an `analysis_output/` folder in the project directory when it runs. This generated folder is excluded from Git version control by `.gitignore`.

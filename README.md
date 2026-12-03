@@ -1,28 +1,26 @@
-# Neuronal Morphology Analysis: Mask Generation and Sholl Analysis
+# Neuronal Morphology Analysis: Fiji/ImageJ and Python
 
-Fiji/ImageJ macros for preparing neuronal binary masks and performing batch Sholl analysis on microscopy images.
+A reproducible workflow for neuronal image preprocessing, binary mask generation, Sholl analysis, and quantitative data visualization.
 
-## Overview
+This repository combines two complementary tools:
 
-This repository contains two independent macros that can be used sequentially as a two-stage workflow:
+1. **Fiji/ImageJ macros** for preparing neuronal masks and performing batch Sholl analysis.
+2. **A Python Jupyter Notebook** for reading individual Sholl profiles, calculating morphological metrics, visualizing the data, and exporting tables.
 
-1. **Mask generation:** preprocess maximum-projection TIFF images and create manually curated binary neuronal masks.
-2. **Sholl analysis:** batch-process the masks with the Legacy Sholl Analysis plugin and export individual profiles plus an accumulated results table.
-
-The workflow was developed for neuronal morphology analysis in fluorescence microscopy images. Mask preparation includes manual user interaction; Sholl analysis is automated across the selected input folder.
+The example dataset is organized into three conditions: **CTRL**, **GBH 0.1**, and **GLY 0.1**.
 
 ## Repository contents
 
-| File | Description |
+| File or folder | Description |
 |---|---|
-| `01_generate_neuronal_masks.ijm` | Image preprocessing and manual mask generation |
-| `02_batch_sholl_analysis.ijm` | Batch Sholl analysis and CSV export |
-| `README.md` | Project documentation |
-| `examples/` | Example microscopy images, masks, and Sholl outputs from three experimental conditions |
+| `01_generate_neuronal_masks.ijm` | Semi-automated image preprocessing and neuronal mask generation |
+| `02_batch_sholl_analysis.ijm` | Batch Sholl analysis of binary masks using Fiji's Legacy Sholl Analysis |
+| `sholl_analysis_notebook.ipynb` | Python workflow for metrics, figures, statistics, and GraphPad-compatible tables |
+| `requirements.txt` | Python package dependencies |
+| `.gitignore` | Excludes generated analysis outputs and Python cache files |
+| `examples/` | Example microscopy images, masks, and Sholl CSV files for three conditions |
 
 ## Example dataset organization
-
-The example data are organized by experimental condition. Each condition contains the original microscopy acquisitions (where provided), maximum-projection TIFF images, binary masks, and Sholl analysis outputs.
 
 ```text
 examples/
@@ -43,21 +41,19 @@ examples/
     └── results/
 ```
 
-Folder descriptions:
+- **original_images/**: original microscopy acquisitions (`.czi`), included as supplementary examples where available. They are not read directly by the mask-generation macro.
+- **max_projection/**: maximum-projection TIFF images used as input for mask generation.
+- **mask/**: binary neuronal masks generated in Fiji.
+- **results/**: individual `Sholl-Profiles.csv` files and the accumulated `Sholl-Results.csv` from the corresponding condition.
 
-- **original_images/**: original microscopy acquisitions (`.czi`), included as supplementary source examples where available. These files are not read directly by the mask-generation macro.
-- **max_projection/**: maximum-projection TIFF images used as input for the mask-generation macro.
-- **mask/**: binary neuronal masks generated during the first stage.
-- **results/**: individual Sholl profile CSV files and the accumulated Sholl Results CSV for that condition.
+The example files are provided to demonstrate the workflow and the expected input/output formats. The macros themselves do not depend on the example condition names; input and output folders are selected when each macro is run.
 
-The example folders contain representative data for CTRL, GBH 0.1, and GLY 0.1 conditions. The macros themselves are independent of these folder names; the user selects the input and output folders when running them.
+# Part I. Fiji/ImageJ workflow
 
 ## Requirements
 
 - [Fiji](https://fiji.sc/) (ImageJ distribution).
-- **Legacy Sholl Analysis** plugin, available in Fiji.
-- Maximum-projection TIFF images for the mask-generation macro.
-- Binary TIFF masks for the Sholl-analysis macro.
+- **Legacy Sholl Analysis** plugin.
 
 ## 1. Neuronal mask generation
 
@@ -65,15 +61,15 @@ The example folders contain representative data for CTRL, GBH 0.1, and GLY 0.1 c
 
 ### Input
 
-A folder containing TIFF images corresponding to maximum-intensity projections of neuronal images.
+A folder containing maximum-intensity projection images in TIFF format.
 
-> The macro iterates through the items returned by Fiji's folder listing and does not filter file extensions. Use an input folder containing only the intended image files.
+Use an input folder containing only the intended images: the macro iterates through the folder listing and does not filter file extensions.
 
 ### Processing steps
 
 For each image, the macro:
 
-1. Opens the original image and duplicates it.
+1. Opens the image and creates a duplicate.
 2. Converts the duplicate to 8-bit.
 3. Enhances contrast (0.40% saturated pixels; normalization enabled).
 4. Subtracts background using a rolling-ball radius of 50 pixels.
@@ -82,19 +78,19 @@ For each image, the macro:
 7. Converts the thresholded image to a binary mask.
 8. Pauses for manual drawing of neuronal processes using a white pencil with a width of 3 pixels.
 9. Runs **Analyze Particles** with a size range of 10–Infinity and displays the resulting masks.
-10. Pauses for manual removal of unwanted particles and for drawing a straight-line ROI from the soma center to the longest process.
+10. Pauses for manual removal of unwanted particles and definition of a straight-line ROI from the soma center to the longest process.
 
 ### Output
 
-A cleaned TIFF mask is saved for each input image using this naming pattern:
+One cleaned TIFF mask per input image, using this naming pattern:
 
 `OriginalImageName-Mask limpia.tif`
 
-### User interaction
+### User interaction and precautions
 
-This macro is **semi-automated**, not fully automated. Threshold adjustment, process drawing, debris removal, and ROI definition require user input at the prompts.
+This macro is **semi-automated**. Threshold adjustment, process drawing, debris removal, and ROI definition require user input.
 
-**Important:** the macro uses `Close All` after saving each mask. This closes all open image windows in Fiji, including images that may have been open before running the macro. Close or save other work before executing it.
+**Important:** the macro uses `Close All` after saving each mask. This closes all open image windows in Fiji, including images that may have been open before running the macro. Save or close other work before execution.
 
 ## 2. Batch Sholl analysis
 
@@ -102,13 +98,13 @@ This macro is **semi-automated**, not fully automated. Threshold adjustment, pro
 
 ### Input
 
-A folder containing the binary neuronal TIFF masks produced by the first macro. The macro accepts filenames ending in `.tif` or `.tiff` (case-insensitive).
+A folder containing the binary neuronal TIFF masks produced during the first stage. The macro accepts `.tif` and `.tiff` extensions (case-insensitive).
 
 The masks must retain the ROI information required by the established image-preparation workflow.
 
 ### Analysis settings
 
-The macro invokes **Legacy: Sholl Analysis (From Image)...** with the following settings:
+The macro invokes **Legacy: Sholl Analysis (From Image)...** using:
 
 | Parameter | Value |
 |---|---:|
@@ -126,41 +122,114 @@ The macro does not request creation or saving of a Sholl overlay.
 
 ### Outputs
 
-The macro creates two CSV output types in the selected results folder.
+The macro exports two CSV types to the selected results folder:
 
-**A. Individual Sholl profiles**
+- **Individual profiles:** one `ImageName-Sholl-Profiles.csv` per analyzed image.
+- **Accumulated results:** one `Sholl-Results.csv` table for the batch, with one row per analyzed neuron.
 
-One profile CSV is saved for each processed image:
+Run the macro separately for each experimental condition to obtain a separate accumulated results table for each condition. Individual profile tables and image windows opened during processing are closed automatically; the accumulated **Sholl Results** table remains open at the end.
 
-`ImageName-Sholl-Profiles.csv`
+# Part II. Python analysis and visualization
 
-**B. Accumulated Sholl results**
+## Requirements
 
-A single CSV is saved at the end of the batch:
+Python 3 and the packages listed in `requirements.txt`:
 
-`Sholl-Results.csv`
+- NumPy
+- pandas
+- Matplotlib
+- SciPy
+- statsmodels
 
-This table accumulates the rows generated by the Sholl plugin across the images processed in that run. Each row corresponds to an analyzed neuron. When processing folders organized by experimental condition, run the macro separately for each condition to obtain a separate accumulated results file for each one.
+The notebook is designed to run in Jupyter Notebook or JupyterLab.
 
-At the end of processing, the macro closes image windows opened during the batch and closes each individual profile table after export. The accumulated **Sholl Results** table is saved once and remains open.
+### Install dependencies
+
+From the project environment, install the required packages with:
+
+```bash
+pip install -r requirements.txt
+```
+
+## 3. Run the Sholl analysis notebook
+
+**Notebook:** `sholl_analysis_notebook.ipynb`
+
+The notebook reads the individual `Sholl-Profiles.csv` files from:
+
+- `examples/CTRL/results/`
+- `examples/GBH_0.1/results/`
+- `examples/GLY_0.1/results/`
+
+It reads the `Radius` and `Inters.` columns from each individual profile. The accumulated `Sholl-Results.csv` table is not used to reconstruct the Sholl curves.
+
+### Project path configuration
+
+In the first setup cell, edit only `PROJECT_DIR` if the repository is stored in a different location on your computer. The input and output paths are built automatically from this folder.
+
+For example:
+
+```python
+PROJECT_DIR = Path(r"D:\\path\\to\\neuronal-sholl-analysis")
+```
+
+The notebook creates an `analysis_output/` folder in the project directory when it runs. This generated folder is excluded from Git version control by `.gitignore`.
+
+## 4. Metrics calculated
+
+The notebook calculates nine metrics for each individual Sholl profile:
+
+| Metric | Description |
+|---|---|
+| AUC | Area under the Sholl curve, calculated using trapezoidal integration |
+| Total | Sum of intersections across radii |
+| Proximal (0–50 µm) | Sum of intersections at radii ≤50 µm |
+| Intermediate (50–100 µm) | Sum of intersections at radii >50 and ≤100 µm |
+| Distal (>100 µm) | Sum of intersections at radii >100 µm |
+| Maximum intersections | Maximum number of intersections in the profile |
+| Critical radius | Radius at which the maximum number of intersections occurs |
+| Sholl slope | Slope of the linear regression of radius against log(intersections + 1) |
+| Sholl R² | Coefficient of determination for that regression |
+
+## 5. Visualizations and exported tables
+
+The notebook generates:
+
+**Figures**
+- `Sholl_mean_SEM.png`: mean Sholl profile ± SEM for each condition.
+- `Sholl_individual_profiles.png`: individual Sholl profiles.
+- `Sholl_heatmap_0_50.png` and `Sholl_heatmap_0_35.png`: heatmaps using two fixed color scales for visual comparison.
+- `Sholl_violin_plots_all_metrics.png`: violin plots for the nine calculated metrics.
+
+**Tables**
+- `Sholl_summary_all_metrics.csv`: calculated metrics for each individual profile.
+- `ANOVA_results.csv`: one-way ANOVA results for the metrics.
+- `Tukey_results_all_metrics.csv`: consolidated Tukey HSD comparisons.
+- `GraphPad_import/`: separate CSV files formatted for import into GraphPad Prism.
+
+All Python-generated figures and tables are saved inside `analysis_output/`.
 
 ## Suggested workflow
 
-1. Prepare a folder containing the maximum-projection TIFF images.
-2. Run `01_generate_neuronal_masks.ijm` and complete the manual steps for each image.
-3. Check the generated binary masks and preserve them in a separate folder.
-4. Run `02_batch_sholl_analysis.ijm` on the mask folder.
-5. Keep the individual profile CSVs and the accumulated Sholl Results CSV as analysis outputs.
+1. Prepare maximum-projection TIFF images.
+2. Run `01_generate_neuronal_masks.ijm` and complete the manual mask-preparation steps.
+3. Review and save the resulting binary masks.
+4. Run `02_batch_sholl_analysis.ijm` separately for each condition.
+5. Open `sholl_analysis_notebook.ipynb` in Jupyter and set `PROJECT_DIR` in the first setup cell.
+6. Execute the notebook cells in order to calculate metrics, generate figures, and export tables.
 
 ## Reproducibility notes
 
-- The macro parameters are recorded above to make the analysis settings transparent.
-- Manual steps are part of the mask-generation workflow and may influence the resulting masks.
-- Keep a record of the Fiji version, plugin version, image scale, and any changes to analysis settings when applying the workflow to a new dataset.
-- These macros automate image processing and plugin execution; they do not replace visual quality control of the masks or statistical analysis of the exported data.
+- The example dataset demonstrates the expected folder structure and file formats.
+- Manual steps are part of mask generation and should be applied consistently.
+- The Fiji macro parameters and Python metric definitions are documented above.
+- Keep track of Fiji, plugin, and Python package versions when reproducing the workflow with other datasets.
+- Generated outputs are reproducible from the input profiles and notebook; they are therefore excluded from the repository by `.gitignore`.
 
-## Software and language
+## Software and languages
 
-- **Software:** Fiji / ImageJ
-- **Macro language:** ImageJ Macro Language (`.ijm`)
-- **Analysis plugin:** Legacy Sholl Analysis
+- **Image processing:** Fiji / ImageJ
+- **Macros:** ImageJ Macro Language (`.ijm`)
+- **Data processing and visualization:** Python
+- **Interactive analysis:** Jupyter Notebook
+- **Sholl plugin:** Legacy Sholl Analysis
